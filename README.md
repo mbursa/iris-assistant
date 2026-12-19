@@ -2,7 +2,7 @@
 
 Real-time speech-to-translation subtitle assistant powered by Soniox.
 
-The app captures microphone audio, streams it to Soniox over WebSocket, and shows translated subtitles in a fullscreen-style desktop window.
+The app captures microphone audio, streams it to Soniox over WebSocket, and shows translated subtitles in a desktop window.
 
 ## Features
 
@@ -163,7 +163,9 @@ Language codes are case-insensitive, and `cz` is normalized to `cs`. When
 `--target-lang` is omitted, a Czech source (`cs` or `cz`) translates to English;
 every other source language translates to Czech.
 
-Press Escape/Crtl+C to close the subtitle window.
+On Linux and Windows, press **F11** in the subtitle window to enter or leave
+fullscreen. To start fullscreen every time, set `window_fullscreen = true` under
+`[ui]` in `config.toml`. Press **Escape** or **Ctrl+C** to close the window.
 
 ## Project Layout
 

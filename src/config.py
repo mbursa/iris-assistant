@@ -1,6 +1,9 @@
+# Loads and validates configuration for the translator.
+
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -84,6 +87,7 @@ class UiConfig:
     # @var max_line_chars_approx: Approximate width used for text wrapping.
     # @var window_resizable: Whether the user may resize the window.
     # @var window_zoomed: Whether the window starts maximized.
+    # @var window_fullscreen: Whether the window starts in fullscreen mode.
     # @var window_keep_on_top: Whether the subtitle window stays above others.
     # @var window_background_color: Tk background color.
     # @var window_text_color: Tk foreground color.
@@ -120,6 +124,8 @@ class UiConfig:
     window_text_padding_y: int = 60
     # Maximum characters retained in the subtitle buffer.
     max_display_chars: int = 1200
+    # Whether the subtitle window opens in borderless fullscreen mode.
+    window_fullscreen: bool = False
 
 
 @dataclass(frozen=True)
@@ -134,8 +140,8 @@ class PerformanceConfig:
     ui_tick_ms: int = 60
     # Bounded microphone frame queue capacity.
     audio_queue_max_chunks: int = 300
-    # Idle duration before subtitle content is eligible for clearing.
-    clear_subtitles_after_seconds: float = 5.0
+    # Seconds after new subtitles are shown before clearing the window, or zero to disable.
+    clear_subtitles_after_seconds: float = 20.0
 
 
 @dataclass(frozen=True)
@@ -192,6 +198,9 @@ class Settings:
             raise ValueError("performance.ui_tick_ms must be > 0")
         if self.performance.audio_queue_max_chunks <= 0:
             raise ValueError("performance.audio_queue_max_chunks must be > 0")
+        # allow fractional seconds and reserve zero for keeping idle text on screen.
+        if not 0 <= self.performance.clear_subtitles_after_seconds < math.inf:
+            raise ValueError("performance.clear_subtitles_after_seconds must be finite and >= 0")
 
 
 def _to_bool(value: str, *, default: bool) -> bool:
@@ -409,6 +418,10 @@ def load_settings(*, source_language: str, target_language: str) -> Settings:
         window_zoomed=_to_bool(
             env.get("IRIS_WINDOW_ZOOMED", str(_pick(ui_cfg, "window_zoomed", UiConfig.window_zoomed))),
             default=UiConfig.window_zoomed,
+        ),
+        window_fullscreen=_to_bool(
+            env.get("IRIS_WINDOW_FULLSCREEN", str(_pick(ui_cfg, "window_fullscreen", UiConfig.window_fullscreen))),
+            default=UiConfig.window_fullscreen,
         ),
         window_keep_on_top=_to_bool(
             env.get(

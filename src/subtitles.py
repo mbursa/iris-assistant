@@ -1,3 +1,4 @@
+# Stores translated subtitle lines for the desktop window.
 # =============================================================================
 #                              DATA STRUCTURES
 # =============================================================================
@@ -24,6 +25,8 @@ class SubtitleState:
         self.lock = threading.Lock()
         # retain the configured display capacity for trimming.
         self.max_lines = max_lines
+        # monotonic time of the first window refresh showing the latest addition.
+        self._last_shown_at: float | None = None
     #end def
 
 
@@ -33,6 +36,10 @@ class SubtitleState:
         # @param lines: Formatted subtitle lines to append in display order.
         # @return: None.
         # ----------------------------------------------------------------------
+        # ignore empty batches so they cannot restart the display timer.
+        if not lines:
+            return
+
         # update all line metadata atomically for the UI reader.
         with self.lock:
             # clear the newest marker before designating incoming lines as current.
@@ -40,6 +47,8 @@ class SubtitleState:
 
             # preserve creation time and newest-line styling for each addition.
             for line in lines: self.display_lines.append({'text':line, 'ts':time.time(), 'last':True})
+            # start the idle interval when the window first renders these lines.
+            self._last_shown_at = None
             print(self.display_lines)
     #end def
 
@@ -84,18 +93,24 @@ class SubtitleState:
         return text;
     #end def
 
-    def lines(self):
-        # Returns a snapshot of retained subtitle line metadata.
+    def lines(self, clear_after_seconds: float = 0.0):
+        # Returns the lines for this window refresh and clears expired text.
         # ----------------------------------------------------------------------
-        # @return: Independent list of line dictionaries in display order.
+        # @param clear_after_seconds: Seconds to keep idle text visible, or zero to keep it indefinitely.
+        # @return: Snapshot of the subtitle lines in display order.
         # ----------------------------------------------------------------------
-        # trim before copying so callers receive only displayable lines.
-        text = []
+        # apply the usual line limit before taking the display snapshot.
         self.clear_old()
         with self.lock:
-            for line in self.display_lines:
-                text.append(line)
-        return text;
+            # serialize expiry with incoming translations so a refresh cannot erase a new line.
+            if self.display_lines and clear_after_seconds > 0:
+                # use elapsed time so a wall-clock adjustment cannot change the timeout.
+                now = time.monotonic()
+                if self._last_shown_at is None:
+                    self._last_shown_at = now
+                elif now - self._last_shown_at >= clear_after_seconds:
+                    self.display_lines.clear()
+            return self.display_lines.copy()
     #end def
 
 #end class

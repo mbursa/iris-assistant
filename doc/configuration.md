@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This document lists all active configuration options loaded by the app from [src/config.py](../src/config.py).
+This document lists the settings that affect the running translator.
 
 Translation and transcription languages are runtime command-line arguments, not
 configuration-file or environment settings. Both entry points require
@@ -55,14 +55,6 @@ Configuration precedence (last wins):
 - `translation.display_only_final_translations` (env: `IRIS_DISPLAY_ONLY_FINAL_TRANSLATIONS`, default: `true`)
 : If enabled, only final translation tokens are shown.
 
-## Trigger Options
-
-- `trigger.detection_buffer_chars` (env: `IRIS_MAGIC_DETECTION_BUFFER_CHARS`, default: `600`)
-: Rolling text buffer size used for trigger detection logic.
-
-- `trigger.clear_buffers_on_trigger` (env: `IRIS_CLEAR_BUFFERS_ON_TRIGGER`, default: `true`)
-: Clears subtitle buffers when trigger behavior fires.
-
 ## UI Options
 
 - `ui.max_lines_on_screen` (env: `IRIS_MAX_LINES_ON_SCREEN`, default: `12`)
@@ -77,14 +69,13 @@ Configuration precedence (last wins):
 - `ui.window_zoomed` (env: `IRIS_WINDOW_ZOOMED`, default: `true`)
 : Starts window in zoomed/maximized state when supported.
 
+- `ui.window_fullscreen` (env: `IRIS_WINDOW_FULLSCREEN`, default: `false`) opens the subtitle window in borderless fullscreen on Linux and Windows when enabled. Press F11 to toggle fullscreen during a session.
+
 - `ui.window_keep_on_top` (env: `IRIS_WINDOW_KEEP_ON_TOP`, default: `true`)
 : Keeps subtitle window above other windows.
 
 - `ui.window_background_color` (env: `IRIS_WINDOW_BACKGROUND_COLOR`, default: `black`)
 : Window background color.
-
-- `ui.window_text_color` (env: `IRIS_WINDOW_TEXT_COLOR`, default: `white`)
-: Subtitle text color.
 
 - `ui.window_font_family` (env: `IRIS_WINDOW_FONT_FAMILY`, default: `Segoe UI`)
 : Subtitle font family.
@@ -112,8 +103,9 @@ Configuration precedence (last wins):
 - `performance.audio_queue_max_chunks` (env: `IRIS_AUDIO_QUEUE_MAX_CHUNKS`, default: `300`)
 : Max queued microphone audio chunks.
 
-- `performance.clear_subtitles_after_seconds` (env: `IRIS_CLEAR_SUBTITLES_AFTER_SECONDS`, default: `5.0`)
-: Subtitle idle timeout value (currently reserved for behavior using this setting).
+- `performance.clear_subtitles_after_seconds` (env: `IRIS_CLEAR_SUBTITLES_AFTER_SECONDS`, default: `20.0`)
+  clears the subtitle window after this many seconds without new subtitle text appearing.
+  Fractional seconds are supported. Set it to `0` to keep the last subtitles on screen.
 
 ## Boolean Value Formats
 
@@ -126,17 +118,3 @@ Accepted false values are:
 - `0`, `false`, `no`, `n`, `off`
 
 Any other value falls back to that option's default.
-
-## Note About Legacy Keys In config.toml.example
-
-Some keys currently present under `[trigger]` in [config.toml.example](config.toml.example) are not loaded by [src/config.py](src/config.py) right now:
-
-- `magic_phrase`
-- `magic_phrase_case_insensitive`
-- `start_translation_phrase`
-- `trigger1_audio_file`
-- `trigger2_audio_file`
-- `trigger1_message`
-- `trigger2_message`
-
-If needed, these can be reintroduced in the typed settings schema and loader.

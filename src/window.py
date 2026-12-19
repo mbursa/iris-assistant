@@ -1,3 +1,5 @@
+# Displays live subtitles in a Tk desktop window.
+
 from config import Settings
 from subtitles import SubtitleState
 
@@ -53,6 +55,14 @@ class SubtitleWindow:
                 self.tk.attributes("-topmost", True)
         #end if
 
+        # apply fullscreen after configuring the underlying windowed layout.
+        if self.settings.ui.window_fullscreen:
+            self.tk.attributes("-fullscreen", True)
+        #end if
+
+        # let the viewer switch display modes while subtitles continue updating.
+        self.tk.bind("<F11>", self._toggle_fullscreen)
+
         # bind common exit shortcuts to destroy the top-level window.
         self.tk.bind_all("<Escape>", lambda e: self.tk.destroy())
         self.tk.bind_all("<Control-c>", lambda e: self.tk.destroy())
@@ -90,6 +100,17 @@ class SubtitleWindow:
     #end def
 
 
+    def _toggle_fullscreen(self, event) -> None:
+        # Switches the subtitle window between fullscreen and windowed mode.
+        # --------------------------------------------------------------------------
+        # @param event: F11 key event delivered on the Tk thread.
+        # --------------------------------------------------------------------------
+        # read the current mode from Tk so desktop-initiated changes are respected.
+        fullscreen = self.tk.getboolean(self.tk.attributes("-fullscreen"))
+        self.tk.attributes("-fullscreen", not fullscreen)
+    #end def
+
+
     #def set_text(self, s: str) -> None:
     def set_text(self, lines) -> None:
         # Replaces the rendered subtitle content while preserving line styles.
@@ -98,12 +119,8 @@ class SubtitleWindow:
         # @return: None.
         # ----------------------------------------------------------------------
         # enable edits only long enough to atomically replace the text widget content.
-        
         self.text.config(state="normal")
         self.text.delete("1.0", "end")
-
-        # retain an empty disabled widget when there is no subtitle content.
-        if (len(lines)==0): return
 
         # apply the newest-line tag only to content marked current by shared state.
         for line in lines:
@@ -111,8 +128,7 @@ class SubtitleWindow:
                 self.text.insert("end", line['text'] + "\n", "center normal")
             else:
                 self.text.insert("end", line['text'] + "\n", "center last")
-
-
+        # keep the widget read-only even when the idle timeout leaves it empty.
         self.text.config(state="disabled")
     #end def
 
@@ -151,7 +167,7 @@ class SubtitleWindow:
             self.refresh_wraplength()
 
             # render the current thread-safe line snapshot without blocking Tk.
-            self.set_text(subtitles.lines())
+            self.set_text(subtitles.lines(self.settings.performance.clear_subtitles_after_seconds))
 
             # stop scheduling work after the window has been destroyed.
             if self.tk.winfo_exists():
